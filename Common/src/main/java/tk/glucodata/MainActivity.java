@@ -57,7 +57,6 @@ import android.os.Build;
 import android.graphics.Point;
 import android.app.Activity;
 import android.view.MotionEvent;
-import android.view.Surface;
 import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
@@ -71,7 +70,6 @@ import androidx.activity.OnBackPressedCallback;
 
 import java.util.Arrays;
 
-import android.database.ContentObserver;
 import android.Manifest;
 import android.accessibilityservice.AccessibilityServiceInfo;
 import android.app.ActivityManager;
@@ -258,8 +256,13 @@ private void startdisplay() {
    if(doLog) {Log.i(LOG_ID,"startdisplay");};
    Applic app=    (Applic)getApplication();
     app.setbackgroundcolor(this) ;
-    if(Applic.Nativesloaded)
-        app.needsnatives() ;
+    if(Applic.Nativesloaded) {
+        app.needsnatives();
+        // Enable Juggluco's upright labels, menus and touch mapping before the
+        // first GL frame, including upgrades with the old sideways preference.
+        if(!isWearable && !Natives.getRotateText())
+            Natives.setRotateText(true);
+        }
 
     curve = new GlucoseCurve(this);
    {if(doLog) {Log.i(LOG_ID,"After curve = new GlucoseCurve(this);");};};
@@ -269,7 +272,7 @@ private void startdisplay() {
              int oldScreenWidth=screenwidth;
              int oldScreenHeight=screenheight;
              setsizes(this);
-             Insets  insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+             Insets  insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
              boolean geometryChanged=oldScreenWidth!=screenwidth||oldScreenHeight!=screenheight||
                      systembarLeft!=insets.left||systembarTop!=insets.top||
                      systembarRight!=insets.right||systembarBottom!=insets.bottom;
@@ -487,245 +490,40 @@ private void setBackPress() {
             });
         }
 
-static public boolean canRotate=true;
-
-private int lastOrientationRequest = Integer.MIN_VALUE;
-private void requestOrientationOnce(int orientation) {
-   if (lastOrientationRequest != orientation) {
-        lastOrientationRequest = orientation;
-        setRequestedOrientation(orientation);
-    }
-}
-private boolean hasAndroid16LargeScreenRestriction() {
-    return Build.VERSION.SDK_INT >= 36 && getApplicationInfo().targetSdkVersion >= 36;
-    }
-
-private static boolean getIsElongated(Configuration config) {
-    int width  = config.screenWidthDp;
-    int height = config.screenHeightDp;
-
-    int shortSide = Math.min(width, height);
-    int longSide  = Math.max(width, height);
-
-    if (shortSide <= 0)
-        return false;
-
-    float aspectRatio = (float) longSide / shortSide;
-    return aspectRatio >= 1.45f;
-  }
-private boolean isSystemAutoRotateEnabled() {
-    /*
-     * ACCELEROMETER_ROTATION is stored per Android user.  In a managed/work
-     * profile that row can differ from the parent user's display setting,
-     * while orientation of the physical display is still governed by the
-     * parent/current display policy.  In that case do not veto Juggluco's
-     * Auto-rotate option here: SCREEN_ORIENTATION_FULL_USER lets WindowManager
-     * apply the real user rotation policy.
-     */
-    if(Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-        android.os.UserManager userManager=(android.os.UserManager)getSystemService(Context.USER_SERVICE);
-        if(userManager!=null&&userManager.isManagedProfile())
-            return true;
-        }
-    return Settings.System.getInt(getContentResolver(),Settings.System.ACCELEROMETER_ROTATION,1) != 0;
-    }
-private boolean observingAutoRotate = false;
-
-private final ContentObserver autoRotateObserver =isWearable?null:new ContentObserver(Applic.getHandler()) {
-    @Override
-    public void onChange(boolean selfChange) {
-        if (doLog) {
-            Log.i(LOG_ID, "Auto-rotate changed: "
-                    + isSystemAutoRotateEnabled());
-        }
-
-        applyScreenOrientation(getResources().getConfiguration());
-    }
-};
-
-private static final boolean testPortrait=false;
-/*
- * Large-screen graph orientation modes.
- *
- * graphLockedToFirstLandscape:
- *   Android 16+ elongated screen with rotation disabled. Android is allowed to
- *   find either landscape side and that first landscape side is then locked.
- *
- * graphUsesCurrentOrientationAsLandscape:
- *   Nearly-square large screen. The graph treats the current surface as an
- *   ordinary landscape-style canvas (menus left-to-right over the current
- *   width). Android remains free to rotate while auto-rotate is enabled and is
- *   locked in its current orientation while auto-rotate is disabled.
- */
-public static volatile boolean graphLockedToFirstLandscape=false;
-public static volatile boolean graphUsesCurrentOrientationAsLandscape=false;
-
-private void setGraphOrientationModes(boolean locked,boolean currentAsLandscape) {
-    final boolean geometryChanged=graphUsesCurrentOrientationAsLandscape!=currentAsLandscape;
-    if(graphLockedToFirstLandscape==locked && !geometryChanged)
-        return;
-    graphLockedToFirstLandscape=locked;
-    graphUsesCurrentOrientationAsLandscape=currentAsLandscape;
-    if(curve!=null) {
-        curve.syncNativeDisplayRotation();
-        if(geometryChanged)
-            curve.refreshNativeGeometry();
-        else
-            curve.requestRender();
-        }
-    }
-
-private boolean menuForcesLandscape=false;
-
-/*
- * Do not use requestOrientationOnce() while Menus owns the orientation.
- * A preceding FULL_USER request can still have a portrait configuration
- * queued even though lastOrientationRequest already says landscape.  In
- * that case the landscape request has to be reasserted.
- */
-/*
-private void forceMenuLandscape() {
-    final int wanted=Natives.getScreenOrientation();
-    lastOrientationRequest=wanted;
-    setRequestedOrientation(wanted);
-    } */
-
-public void setMenuForcesLandscape(boolean force) {
-    if(isWearable)
-        return;
-/*
-    if(force) {
-        menuForcesLandscape=true;
-        forceMenuLandscape();
-        return;
-        }
-    if(!menuForcesLandscape)
-        return; */
-    menuForcesLandscape=force;
-    applyScreenOrientation(getResources().getConfiguration());
-    }
-
-/*
- * With RotateText enabled the portrait graph is the landscape graph rotated
- * so that its top is at the left and its bottom at the right.  Menus should
- * use that same landscape side.  In an existing landscape orientation keep
- * the side that is already on screen.
- */
-@SuppressWarnings("deprecation")
-private int getMenuLandscapeOrientation(Configuration config) {
-    if(!menuForcesLandscape || !Natives.getRotateText())
-        return Natives.getScreenOrientation();
-
-    final int rotation=getWindowManager().getDefaultDisplay().getRotation();
-
-    if(config.orientation==Configuration.ORIENTATION_PORTRAIT) {
-        /*
-         * Choose the landscape whose top is at the current portrait left and
-         * bottom at the current portrait right.  ROTATION_90/270 also cover
-         * devices whose natural orientation is landscape.
-         */
-        switch(rotation) {
-            case Surface.ROTATION_0:
-            case Surface.ROTATION_270:
-                return ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
-            case Surface.ROTATION_90:
-            case Surface.ROTATION_180:
-                return ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
-            }
-        }
-    else if(config.orientation==Configuration.ORIENTATION_LANDSCAPE) {
-        /* RotateText uses whichever landscape side is already on screen. */
-        return ActivityInfo.SCREEN_ORIENTATION_LOCKED;
-        }
-
-    return Natives.getScreenOrientation();
-    }
-
 private boolean handlingConfigurationChange=false;
 
 public boolean isHandlingConfigurationChange() {
     return handlingConfigurationChange;
     }
-public void applyScreenOrientation(Configuration config) {
-if(!isWearable) {
-    try {
-    /*
-    if(menuForcesLandscape) {
-        forceMenuLandscape();
-        return;
-        } */
 
-    int wanted;
-    final boolean dorotate=!menuForcesLandscape&&Natives.getRotate()&&isSystemAutoRotateEnabled();
-    final boolean largeScreen=testPortrait||config.smallestScreenWidthDp >=600;
-    final boolean isElongated=testPortrait||getIsElongated(config);
-    final boolean android16LargeScreen=testPortrait||hasAndroid16LargeScreenRestriction();
+// Keep the native renderer's existing square-window mode. Never lock the
+// graph to the first landscape side, even when the device is rotation-locked.
+public static final boolean graphLockedToFirstLandscape=false;
+public static volatile boolean graphUsesCurrentOrientationAsLandscape=false;
 
-    /*
-     * Elongated Android-16 large screen with rotation disabled:
-     * use SENSOR until either landscape side is reached, then lock exactly
-     * that first landscape side.
-     *
-     * Nearly-square large screen:
-     * the graph always treats the current Android surface as an ordinary
-     * landscape-style canvas.  With auto-rotate enabled Android stays
-     * FULL_USER.  With auto-rotate disabled the Activity is LOCKED in the
-     * exact orientation it currently has (also at first startup), so both the
-     * Android GUI and the graph remain in that orientation.
-     */
-    final boolean lockFirstLandscape=largeScreen && isElongated &&
-            android16LargeScreen && !dorotate;
-    final boolean lockNow=lockFirstLandscape &&
-            config.orientation==Configuration.ORIENTATION_LANDSCAPE;
-    final boolean nearlySquare=largeScreen && !isElongated;
-    final boolean currentAsLandscape=nearlySquare;
-
-    setGraphOrientationModes(lockNow,currentAsLandscape);
-
-    if(lockFirstLandscape) {
-        if(lockNow)
-            wanted=ActivityInfo.SCREEN_ORIENTATION_LOCKED;
-        else
-            wanted=ActivityInfo.SCREEN_ORIENTATION_SENSOR;
-        }
-    else if(nearlySquare) {
-        wanted=dorotate ? ActivityInfo.SCREEN_ORIENTATION_FULL_USER
-                        : ActivityInfo.SCREEN_ORIENTATION_LOCKED;
-        }
-    else if(dorotate) {
-        wanted=ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
-        }
-    else {
-        canRotate=Build.VERSION.SDK_INT < 36||!largeScreen;
-        if(!largeScreen) {
-            wanted=getMenuLandscapeOrientation(config);
-            }
-        else if(android16LargeScreen) {
-            /* Normally covered by lockFirstLandscape above. */
-            wanted=ActivityInfo.SCREEN_ORIENTATION_SENSOR;
-            }
-        else {
-            wanted=getMenuLandscapeOrientation(config);
-            }
-        }
-
-    requestOrientationOnce(wanted);
-      }
-     catch(       Throwable  error) {
-          String mess=error!=null?error.getMessage():null;
-          if(mess==null) {
-             mess="error";
-             }
-              Log.stack(LOG_ID ,mess,error);
-          }
+public boolean followsWindowOrientation(Configuration config) {
+    return DisplayPolicy.followsWindow(config.smallestScreenWidthDp,
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode());
     }
-   }
 
+public void applyScreenOrientation(Configuration config) {
+    if(isWearable || !Applic.Nativesloaded)
+        return;
 
+    boolean squareWindow=DisplayPolicy.useSquareCanvas(config.screenWidthDp,config.screenHeightDp);
+    if(graphUsesCurrentOrientationAsLandscape != squareWindow) {
+        graphUsesCurrentOrientationAsLandscape=squareWindow;
+        if(curve!=null)
+            curve.refreshNativeGeometry();
+        }
 
-
-
-
+    // FULL_USER delegates rotation lock and work-profile policy to Android.
+    int wanted=DisplayPolicy.usePortrait(followsWindowOrientation(config),Natives.getRotate())
+            ? ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            : ActivityInfo.SCREEN_ORIENTATION_FULL_USER;
+    if(getRequestedOrientation()!=wanted)
+        setRequestedOrientation(wanted);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -986,10 +784,6 @@ static boolean tocalendarapp=false;
         return;
 
 if(!isWearable) {
-    if(!observingAutoRotate) {
-        getContentResolver().registerContentObserver(Settings.System.getUriFor(Settings.System.ACCELEROMETER_ROTATION), false, autoRotateObserver);
-        observingAutoRotate = true;
-        }
     applyScreenOrientation(getResources().getConfiguration());
     }
      selectionSystemUI();
@@ -2349,13 +2143,6 @@ public static void addMyContentView(Activity context,View view, ViewGroup.Layout
 public void addMyContentView(View view, ViewGroup.LayoutParams params) {
     addMyContentView(this, view,  params);
     }
-
-public boolean canForceMenuLandscape(Configuration config) {
-    final boolean largeScreen=testPortrait || config.smallestScreenWidthDp >= 600;
-    final boolean android16LargeScreen=testPortrait || hasAndroid16LargeScreenRestriction();
-    return !(largeScreen && android16LargeScreen);
-    }
-
 
 public  Point getWindowSize() {
     final MainActivity act=this;

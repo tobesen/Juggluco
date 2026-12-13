@@ -1261,25 +1261,15 @@ viel Bedeutung beigemessen wird. Es ist durchaus möglich, dass die
 Änderungsrate einen langsam steigenden Glukosewert anzeigt, in
 Wirklichkeit aber sinkt. Der Schwellenwert dient dazu, eine
 vorsichtigere Aussage zu treffen.</p>
-<h2 class="western" align="left">Bildschirm umkehren</h2>
-<p align="left" style="margin-bottom: 0cm">Drehen Sie das Display auf
-den Kopf. Es ist standardmäßig eingeschaltet, weil ich sonst hin
-und wieder beim Scannen eines Sensors versehentlich OK berührt habe.</p>
-<h2 class="western">Autom. drehen</h2>
-<p style="margin-bottom: 0cm">Diese Einstellung ist nur wirksam, wenn
-die automatische Drehung des Android-Geräts ebenfalls aktiviert ist.
-Alles außer Kurve und Menü dreht sich mit, wenn das Telefon gedreht
-wird.</p>
-<h2 class="western">Text drehen</h2>
-<p style="margin-bottom: 0cm">Diese Einstellung ist nur bei
-aktivierter automatischer Drehung möglich. Sie betrifft
-ausschließlich die Hauptanzeige des Graphs und die Menüs. Wenn
-„<i>Text drehen</i>“ aktiviert ist, dreht sich der Text im Graph
-und in den Menüs. Wie auch ohne automatische Drehung öffnet sich im
-Querformat das erste Menü durch Berühren des linken Viertels des
-Bildschirms. Im Hochformat öffnet das erste Menü sich durch
-Berühren des unteren Viertels usw. Ist die Option deaktiviert,
-bleiben Graph und Menüs unverändert.</p>
+<h2 class="western">Automatisch drehen</h2>
+<p>Auf dem Smartphone startet Juggluco standardmäßig im Hochformat.
+Aktivieren Sie „Automatisch drehen“, damit die App der Dreheinstellung
+von Android folgt. Werte und Menüs bleiben aufrecht. Im Hochformat
+verläuft die Zeitachse von unten nach oben. Tippen Sie für das erste
+Menü auf das untere Viertel der Kurve.</p>
+<p>Auf Tablets und im Mehrfenstermodus bestimmt Android die Ausrichtung.
+Das Menü passt sich dem verfügbaren Platz an. Scrollen Sie, um weitere
+Funktionen zu erreichen.</p>
 <h2 class="western"><a href="https://www.juggluco.nl/Jugglucohelp/de/IOBhelp.html">Insulin
 onboard (IOB)</a></h2>
 <p><span lang="de-DE">IOB ist ein Maß dafür, wie viel Insulin von

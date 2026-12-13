@@ -21,8 +21,6 @@
 
 package tk.glucodata.settings;
 
-import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_LANDSCAPE;
-import static android.content.pm.ActivityInfo.SCREEN_ORIENTATION_REVERSE_LANDSCAPE;
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
 import static android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED;
 import static android.content.pm.PackageManager.DONT_KILL_APP;
@@ -41,7 +39,6 @@ import static tk.glucodata.Applic.usedlocale;
 import static tk.glucodata.Backup.getnumedit;
 import static tk.glucodata.Layout.getMargins;
 import static tk.glucodata.Log.doLog;
-import static tk.glucodata.MainActivity.canRotate;
 import static tk.glucodata.Natives.getInvertColors;
 import static tk.glucodata.Natives.getRTL;
 import static tk.glucodata.Natives.getScheduleProfile;
@@ -1142,7 +1139,6 @@ Scans.setOnCheckedChangeListener( (buttonView,  isChecked) -> { Natives.setshows
         });
         var dexfuture=getcheckbox(context,R.string.dexfuture,Natives.getdexcomPredict());
         dexfuture.setOnCheckedChangeListener( (buttonView,  isChecked) -> Natives.setdexcomPredict(isChecked) );
-        var reverseorientation=getcheckbox(context,R.string.invertscreen,(Natives.getScreenOrientation()&SCREEN_ORIENTATION_REVERSE_LANDSCAPE)!=0);
 
     CheckDirectionBox levelleft= new CheckDirectionBox(context);
     levelleft.setText(R.string.glucoseaxisleft);
@@ -1159,83 +1155,21 @@ Scans.setOnCheckedChangeListener( (buttonView,  isChecked) -> { Natives.setshows
 
         Layout.getMargins(close).setMarginEnd(amarg);
         var themebut=getbutton(context,R.string.theme);
-        var didautorotate=Natives.getRotate();
-
-        var rotateText=getcheckbox(context,R.string.rotateText,Natives.getRotateText());
-        var autorotate=getcheckbox(context,R.string.autorotate,didautorotate);
-
-        /* A managed/work profile can have its own ACCELEROMETER_ROTATION row,
-         * different from the parent user's physical-display rotation policy.
-         * When Juggluco Auto-rotate is enabled, MainActivity therefore lets
-         * SCREEN_ORIENTATION_FULL_USER defer to WindowManager.  Use the same
-         * rule here, otherwise the Work Profile incorrectly hides Rotate text. */
-        final boolean managedProfile;
-        if(android.os.Build.VERSION.SDK_INT>=android.os.Build.VERSION_CODES.N) {
-            var userManager=(android.os.UserManager)context.getSystemService(android.content.Context.USER_SERVICE);
-            managedProfile=userManager!=null&&userManager.isManagedProfile();
-            }
-        else
-            managedProfile=false;
-
-        /* These controls are local to displaysettings(): whether they have an
-         * effect is a property of the current display/orientation policy, not
-         * persistent Settings object state. */
-        Runnable updateOrientationOptionVisibility=()-> {
-            final var config=context.getResources().getConfiguration();
-            final boolean largeScreen=config.smallestScreenWidthDp>=600;
-            final int shortSide=Math.min(config.screenWidthDp,config.screenHeightDp);
-            final int longSide=Math.max(config.screenWidthDp,config.screenHeightDp);
-            final boolean elongated=shortSide>0&&((float)longSide/shortSide)>=1.45f;
-            final boolean nearlySquare=largeScreen&&!elongated;
-            final boolean systemAutoRotate=managedProfile||android.provider.Settings.System.getInt(
-                    context.getContentResolver(),
-                    android.provider.Settings.System.ACCELEROMETER_ROTATION,1)!=0;
-            final boolean effectiveAutoRotate=Natives.getRotate()&&systemAutoRotate;
-            final boolean android16LargeRestriction=android.os.Build.VERSION.SDK_INT>=36
-                    &&context.getApplicationInfo().targetSdkVersion>=36;
-
-            final boolean orientationHasEffect;
-            if(nearlySquare)
-                orientationHasEffect=false;
-            else if(!effectiveAutoRotate&&largeScreen&&elongated&&android16LargeRestriction)
-                orientationHasEffect=false;
-            else if(!effectiveAutoRotate)
-                orientationHasEffect=true;
-            else
-                orientationHasEffect=!Natives.getRotateText();
-
-            final boolean rotateTextHasEffect=effectiveAutoRotate&&!nearlySquare;
-            reverseorientation.setVisibility(orientationHasEffect?VISIBLE:INVISIBLE);
-            rotateText.setVisibility(rotateTextHasEffect?VISIBLE:INVISIBLE);
-            };
-
-        reverseorientation.setOnCheckedChangeListener( (buttonView,  isChecked) ->  {
-                int ori= (isChecked?SCREEN_ORIENTATION_REVERSE_LANDSCAPE:SCREEN_ORIENTATION_LANDSCAPE);
-                Natives.setScreenOrientation(ori);
-                context.applyScreenOrientation(context.getResources().getConfiguration());
-                });
-        autorotate.setOnCheckedChangeListener( (buttonView,  isChecked) -> {
-                setAutoRotateOn(context,isChecked);
-                updateOrientationOptionVisibility.run();
-                });
-        rotateText.setOnCheckedChangeListener( (buttonView,  isChecked) -> {
-            Natives.setRotateText(isChecked);
-            context.applyScreenOrientation(context.getResources().getConfiguration());
-            updateOrientationOptionVisibility.run();
-            });
-
-        updateOrientationOptionVisibility.run();
+        var autorotate=getcheckbox(context,R.string.autorotate,Natives.getRotate());
+        if(context.followsWindowOrientation(context.getResources().getConfiguration()))
+            autorotate.setVisibility(GONE);
+        autorotate.setOnCheckedChangeListener((button, checked) -> setAutoRotateOn(context,checked));
 
         lay = new Layout(context, (l, w, h) -> {
                   int[] ret={w,h};
                  return ret;
-               },graphrow,new View[]{scalelabel,fixatex, fixatey},targetrow,new View[]{threslabel,threshold,dexfuture},new View[] {levelleft,autorotate,rotateText,reverseorientation},new View[] {hour12,langspin,iob,fixed},new View[]{colbut,themebut,help,close})
+               },graphrow,new View[]{scalelabel,fixatex, fixatey},targetrow,new View[]{threslabel,threshold,dexfuture},new View[] {levelleft,autorotate},new View[] {hour12,langspin,iob,fixed},new View[]{colbut,themebut,help,close})
                .portraitLayout(
                     new View[]{graphlabel,glow,line,ghigh},
                     new View[]{scalelabel},new View[]{fixatex,fixatey},
                     new View[]{targetlabel,tlow,line2,thigh},
                     new View[]{threslabel,threshold},new View[]{dexfuture},
-                    new View[]{levelleft},new View[]{reverseorientation},new View[]{autorotate,rotateText},
+                    new View[]{levelleft},new View[]{autorotate},
                     new View[]{hour12,fixed},new View[]{langspin,iob},
                     new View[]{help,themebut},new View[]{colbut,close});
 
@@ -1252,7 +1186,7 @@ Scans.setOnCheckedChangeListener( (buttonView,  isChecked) -> { Natives.setshows
      else {
       final   int pad=(int)(tk.glucodata.GlucoseCurve.metrics.density*8.0);
        lay.systembarPadding((left,top,right,bottom)->
-               new int[]{left+pad,top*3/4,pad+right,pad+bottom*3/4});
+               new int[]{left+pad,top+pad,pad+right,pad+bottom});
       }
 
     var scroll=new ScrollView(context);
@@ -1605,7 +1539,7 @@ private    void mksettings(MainActivity context) {
         }
      else {
        lay.systembarPadding((left,top,right,bottom)->
-               new int[]{left+pad,top*3/4,pad+right,pad+bottom*3/4});
+               new int[]{left+pad,top+pad,pad+right,pad+bottom});
       }
 
     final    int laywidth=MATCH_PARENT;
