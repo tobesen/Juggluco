@@ -1,0 +1,86 @@
+name: JugglucoNG personal phone build
+on:
+  push:
+    branches: [build/ng-207eed4]
+permissions:
+  contents: read
+jobs:
+  phone:
+    if: github.repository == 'tobesen/Juggluco'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 65
+    env:
+      SOURCE_SHA: 207eed4ed6ce8bd96eb95a74e3f8a7155faef057
+    steps:
+      - name: Fetch pinned JugglucoNG source and submodule
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: ctqvva/JugglucoNG
+          ref: 207eed4ed6ce8bd96eb95a74e3f8a7155faef057
+          persist-credentials: false
+          submodules: recursive
+      - uses: actions/setup-java@de7274f081f381c8f8158605e0321c36c376e2e6
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Check source and restore pinned runtime libraries
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$SOURCE_SHA"
+          test "$(git -C Common/src/main/cpp/libjuice rev-parse HEAD)" = 4625a1b53062ee6707d4ea8cd544c58a580c852b
+          scripts/restore-build-inputs.sh
+          python3 scripts/dist/dist.py check-inputs
+      - name: Prepare Android build tools
+        run: |
+          set -euo pipefail
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install 'ndk;29.0.14206865' 'cmake;4.1.2' 'platforms;android-36' 'build-tools;37.0.0'
+      - name: Build mobile release with an independent test key
+        run: |
+          set -euo pipefail
+          umask 077
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          export ORG_GRADLE_PROJECT_thekeyfile="$work/test.p12"
+          export ORG_GRADLE_PROJECT_thekeyalias=ngtest
+          export ORG_GRADLE_PROJECT_thepassword="$(openssl rand -hex 24)"
+          export ORG_GRADLE_PROJECT_thekeypassword="$ORG_GRADLE_PROJECT_thepassword"
+          keytool -genkeypair -keystore "$ORG_GRADLE_PROJECT_thekeyfile" -storetype PKCS12 \
+            -storepass:env ORG_GRADLE_PROJECT_thepassword -alias ngtest -keyalg RSA \
+            -keysize 3072 -validity 3650 -dname 'CN=JugglucoNG Personal Test 207eed4' -noprompt
+          keytool -exportcert -alias ngtest -storepass:env ORG_GRADLE_PROJECT_thepassword \
+            -keystore "$ORG_GRADLE_PROJECT_thekeyfile" | sha256sum | cut -d' ' -f1 > "$RUNNER_TEMP/test-cert.sha256"
+          ./gradlew :Common:assembleMobileRelease --no-daemon --no-configuration-cache --no-build-cache --max-workers=2
+      - name: Verify test certificate, manifest, native libraries and APK integrity
+        run: |
+          set -euo pipefail
+          git diff --exit-code -- Common/schemas
+          python3 - <<'PY'
+          import hashlib, os, sys, zipfile
+          from pathlib import Path
+          sys.path.insert(0,'scripts/dist')
+          import dist
+          cert=(Path(os.environ['RUNNER_TEMP'])/'test-cert.sha256').read_text().strip()
+          assert len(cert)==64
+          source=Path('Common/build/outputs/apk/mobile/release')
+          staged=dist.stage_test_assets(source,'phone',os.environ['SOURCE_SHA'],expected_certificate=cert)
+          apk,=staged.glob('*.apk')
+          with zipfile.ZipFile(apk) as z:
+              assert z.testzip() is None
+              for abi in dist.ARM_ABIS:
+                  assert z.getinfo('lib/'+abi+'/libg.so').file_size > 0
+          out=Path('verified')
+          out.mkdir()
+          target=out/'JugglucoNG-1.3.3-Alpha-207eed4-phone.apk'
+          target.write_bytes(apk.read_bytes())
+          print('Personal test certificate:',cert)
+          print('APK SHA-256:',hashlib.sha256(target.read_bytes()).hexdigest())
+          PY
+          "$ANDROID_HOME/build-tools/37.0.0/aapt2" dump badging verified/*.apk | grep -E "^(package:|native-code:|sdkVersion:|targetSdkVersion:)"
+      - name: Save verified test package only
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
+        with:
+          name: JugglucoNG-207eed4-phone
+          path: verified/*.apk
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
