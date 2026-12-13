@@ -1,337 +1,211 @@
 <?xml version="1.0" encoding="utf-8"?>
-<GridLayout
-    xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/menusview"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:columnCount="7"
-    android:rowCount="7"
-    android:textAlignment="textStart"
-    >
+    android:clickable="true"
+    android:importantForAccessibility="no"
+    android:orientation="vertical">
 
-    <Button
-        android:id="@+id/chatgpt"
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="64dp"
+        android:paddingStart="20dp"
+        android:paddingEnd="12dp">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:accessibilityHeading="true"
+            android:padding="0dp"
+            android:text="@string/menus"
+            android:textSize="22sp" />
+
+        <Button
+            android:id="@+id/menus"
+            style="@style/MenuAction"
+            android:layout_width="wrap_content"
+            android:text="@string/menu_return" />
+    </LinearLayout>
+
+    <ScrollView
+        android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_row="0"
-        android:layout_column="0"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/jgchat_chatgpt" />
-    <CheckBox
-        android:id="@+id/menus"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="1"
-        android:layout_column="0"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-	android:checked="true"
-        android:text="@string/menus" />
+        android:layout_weight="1"
+        android:fillViewport="true">
 
-    <Button
-        android:id="@+id/watch"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="2"
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingStart="12dp"
+            android:paddingEnd="12dp"
+            android:paddingBottom="24dp">
 
-        android:layout_column="0"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/watches" />
+            <TextView
+                style="@style/MenuHeading"
+                android:text="@string/menu_quick" />
 
-    <Button
-        android:id="@+id/sensor"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="3"
+            <tk.glucodata.MenuSection
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <Button
+                    android:id="@+id/settings"
+                    style="@style/MenuAction"
+                    android:text="@string/settings" />
+                <Button
+                    android:id="@+id/sensor"
+                    style="@style/MenuAction"
+                    android:text="@string/sensor" />
+                <Button
+                    android:id="@+id/newamount"
+                    style="@style/MenuAction"
+                    android:text="@string/new_amount" />
+                <Button
+                    android:id="@+id/list"
+                    style="@style/MenuAction"
+                    android:text="@string/list" />
+                <Button
+                    android:id="@+id/statistics"
+                    style="@style/MenuAction"
+                    android:text="@string/statistics" />
+                <Button
+                    android:id="@+id/watch"
+                    style="@style/MenuAction"
+                    android:text="@string/watches" />
+            </tk.glucodata.MenuSection>
 
-        android:layout_column="0"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/sensor" />
+            <TextView
+                style="@style/MenuHeading"
+                android:text="@string/menu_time" />
 
-    <Button
-        android:id="@+id/settings"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="4"
+            <tk.glucodata.MenuSection
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <Button
+                    android:id="@+id/now"
+                    style="@style/MenuAction"
+                    android:text="@string/now" />
+                <Button
+                    android:id="@+id/date"
+                    style="@style/MenuAction"
+                    android:text="@string/date" />
+                <Button
+                    android:id="@+id/dayback"
+                    style="@style/MenuAction"
+                    android:text="@string/day_back" />
+                <Button
+                    android:id="@+id/daylater"
+                    style="@style/MenuAction"
+                    android:text="@string/day_later" />
+                <Button
+                    android:id="@+id/weekback"
+                    style="@style/MenuAction"
+                    android:text="@string/week_back" />
+                <Button
+                    android:id="@+id/weeklater"
+                    style="@style/MenuAction"
+                    android:text="@string/week_later" />
+                <Button
+                    android:id="@+id/search"
+                    style="@style/MenuAction"
+                    android:text="@string/search" />
+            </tk.glucodata.MenuSection>
 
-        android:layout_column="0"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/settings" />
+            <TextView
+                style="@style/MenuHeading"
+                android:text="@string/display" />
 
-    <Button
-        android:id="@+id/about"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="5"
+            <tk.glucodata.MenuSection
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <CheckBox
+                    android:id="@+id/systemui"
+                    style="@style/MenuToggle"
+                    android:text="@string/system_ui" />
+                <CheckBox
+                    android:id="@+id/darkmode"
+                    style="@style/MenuToggle"
+                    android:text="@string/darkmode" />
+                <CheckBox
+                    android:id="@+id/glucosefloat"
+                    style="@style/MenuToggle"
+                    android:text="@string/floatname" />
+                <CheckBox
+                    android:id="@+id/amounts"
+                    style="@style/MenuToggle"
+                    android:text="@string/amountsname" />
+                <CheckBox
+                    android:id="@+id/meals"
+                    style="@style/MenuToggle"
+                    android:text="@string/mealsname" />
+            </tk.glucodata.MenuSection>
 
-        android:layout_column="0"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/aboutname" />
+            <TextView
+                style="@style/MenuHeading"
+                android:text="@string/glucose" />
 
+            <tk.glucodata.MenuSection
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <CheckBox
+                    android:id="@+id/scans"
+                    style="@style/MenuToggle"
+                    android:text="@string/scansname" />
+                <CheckBox
+                    android:id="@+id/stream"
+                    style="@style/MenuToggle"
+                    android:text="@string/streamname" />
+                <CheckBox
+                    android:id="@+id/history"
+                    style="@style/MenuToggle"
+                    android:text="@string/historyname" />
+                <CheckBox
+                    android:id="@+id/calibratedscans"
+                    style="@style/MenuToggle" />
+                <CheckBox
+                    android:id="@+id/calibratedstream"
+                    style="@style/MenuToggle" />
+                <CheckBox
+                    android:id="@+id/calibratedhistory"
+                    style="@style/MenuToggle" />
+            </tk.glucodata.MenuSection>
 
+            <TextView
+                style="@style/MenuHeading"
+                android:text="@string/menu_more" />
 
-    <Button
-        android:id="@+id/close"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="6"
-        android:layout_column="0"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/closename" />
-
-    <Space
-        android:layout_width="0dp"
-        android:layout_column="1"
-
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-
-        />
-
-    <Button
-        android:id="@+id/export"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="0"
-
-        android:layout_column="2"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/export" />
-
-    <Button
-        android:id="@+id/mirror"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="1"
-
-        android:layout_column="2"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/mirror" />
-
-    <Button
-        android:id="@+id/newamount"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="2"
-        android:layout_column="2"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/new_amount" />
-    <Button
-        android:id="@+id/list"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="3"
-        android:layout_column="2"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/list" />
-
-    <Button
-        android:id="@+id/statistics"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="4"
-
-        android:layout_column="2"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/statistics" />
-
-    <Button
-        android:id="@+id/talk"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="5"
-
-        android:layout_column="2"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/talk" />
-
-    <CheckBox
-        android:id="@+id/glucosefloat"
-        android:layout_width="0dp"
-        android:layout_height="0dp"
-        android:layout_row="6"
-
-        android:layout_column="2"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/floatname" />
-
-    <Space
-        android:layout_width="0dp"
-        android:layout_column="3"
-
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-
-        />
-
-    <CheckBox
-        android:id="@+id/systemui"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="0"
-        android:layout_column="4"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/system_ui" />
-    <CheckBox
-        android:id="@+id/scans"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="1"
-        android:layout_column="4"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/scansname" />
-    <CheckBox
-        android:id="@+id/stream"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="2"
-        android:layout_column="4"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/streamname" />
-    <CheckBox
-        android:id="@+id/history"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="3"
-        android:layout_column="4"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/historyname" />
-    <CheckBox
-        android:id="@+id/amounts"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="4"
-        android:layout_column="4"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/amountsname" />
-    <CheckBox
-        android:id="@+id/meals"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="5"
-        android:layout_column="4"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/mealsname" />
-    <CheckBox
-        android:id="@+id/darkmode"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="6"
-        android:layout_column="4"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/darkmode" />
-
-    <CheckBox
-        android:id="@+id/calibratedscans"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="1"
-        android:layout_column="5"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="" />
-
-    <CheckBox
-        android:id="@+id/calibratedstream"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="2"
-        android:layout_column="5"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="" />
-
-    <CheckBox
-        android:id="@+id/calibratedhistory"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="3"
-        android:layout_column="5"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="" />
-
-    <Button
-        android:id="@+id/now"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="0"
-        android:layout_column="6"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/now" />
-    <Button
-        android:id="@+id/search"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="1"
-        android:layout_column="6"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/search" />
-    <Button
-        android:id="@+id/date"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="2"
-        android:layout_column="6"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/date" />
-    <Button
-        android:id="@+id/dayback"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="3"
-        android:layout_column="6"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/day_back" />
-    <Button
-        android:id="@+id/daylater"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="4"
-        android:layout_column="6"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/day_later" />
-    <Button
-        android:id="@+id/weekback"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="5"
-        android:layout_column="6"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/week_back" />
-    <Button
-        android:id="@+id/weeklater"
-        android:layout_width="wrap_content"
-        android:layout_height="0dp"
-        android:layout_row="6"
-        android:layout_column="6"
-        android:layout_columnWeight="1"
-        android:layout_rowWeight="1"
-        android:text="@string/week_later" />
-</GridLayout>
+            <tk.glucodata.MenuSection
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content">
+                <Button
+                    android:id="@+id/about"
+                    style="@style/MenuAction"
+                    android:text="@string/aboutname" />
+                <Button
+                    android:id="@+id/mirror"
+                    style="@style/MenuAction"
+                    android:text="@string/mirror" />
+                <Button
+                    android:id="@+id/export"
+                    style="@style/MenuAction"
+                    android:text="@string/export" />
+                <Button
+                    android:id="@+id/talk"
+                    style="@style/MenuAction"
+                    android:text="@string/talk" />
+                <Button
+                    android:id="@+id/chatgpt"
+                    style="@style/MenuAction"
+                    android:text="@string/jgchat_chatgpt" />
+                <Button
+                    android:id="@+id/close"
+                    style="@style/MenuAction"
+                    android:text="@string/closename" />
+            </tk.glucodata.MenuSection>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

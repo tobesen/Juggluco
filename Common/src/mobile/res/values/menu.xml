@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_return">Back to graph</string>
+    <string name="menu_quick">Quick actions</string>
+    <string name="menu_time">Timeline</string>
+    <string name="menu_more">More options</string>
+    <string name="menu_calibrated_source">%1$s · calibrated</string>
+</resources>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="menu_return">Zur Kurve</string>
+    <string name="menu_quick">Schnellzugriff</string>
+    <string name="menu_time">Zeitraum</string>
+    <string name="menu_more">Weitere Optionen</string>
+    <string name="menu_calibrated_source">%1$s · kalibriert</string>
+    <string name="autorotate">Automatisch drehen</string>
+</resources>

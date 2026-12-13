@@ -55,7 +55,7 @@ import tk.glucodata.settings.Settings;
 
 public class Menus {
 static public boolean on=false;
-static private boolean waitingForLandscape=false;
+static private boolean waitingForWindow=false;
 static private View currentView=null;
 static private MainActivity owner=null;
 static private View waitingDecor=null;
@@ -85,7 +85,7 @@ private static void cancelWindowWait() {
 static void newTask() {
     cancelWindowWait();
     on=false;
-    waitingForLandscape=false;
+    waitingForWindow=false;
     currentView=null;
     owner=null;
     }
@@ -95,13 +95,9 @@ private static boolean stableMenuWindow(MainActivity act,View decor) {
         resetStableWindow();
         return false;
         }
-    Configuration config=act.getResources().getConfiguration();
     int width=decor.getWidth();
     int height=decor.getHeight();
-    final boolean requireLandscape=act.canForceMenuLandscape(config);
-    if(width<=0 || height<=0 ||
-       (requireLandscape &&
-        (config.orientation!=Configuration.ORIENTATION_LANDSCAPE || width<=height))) {
+    if(width<=0 || height<=0) {
         resetStableWindow();
         return false;
         }
@@ -111,7 +107,7 @@ private static boolean stableMenuWindow(MainActivity act,View decor) {
         resetStableWindow();
         return false;
         }
-    Insets bars=wi.getInsets(WindowInsetsCompat.Type.systemBars());
+    Insets bars=wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
     int rotation=act.getWindowManager().getDefaultDisplay().getRotation();
 
     if(width==stableWidth && height==stableHeight && rotation==stableRotation &&
@@ -132,8 +128,8 @@ private static boolean stableMenuWindow(MainActivity act,View decor) {
     return stableFrames>=2;
     }
 
-private static void waitForLandscapeWindow(MainActivity act) {
-    waitingForLandscape=true;
+private static void waitForWindow(MainActivity act) {
+    waitingForWindow=true;
     View decor=act.getWindow().getDecorView();
     if(waitingDecor==decor && waitingPreDraw!=null)
         return;
@@ -146,21 +142,16 @@ private static void waitForLandscapeWindow(MainActivity act) {
                 cancelWindowWait();
                 return true;
                 }
-            Configuration config=act.getResources().getConfiguration();
-            if(act.canForceMenuLandscape(config) &&
-               config.orientation!=Configuration.ORIENTATION_LANDSCAPE)
-                act.setMenuForcesLandscape(true);
-
             if(stableMenuWindow(act,decor)) {
                 /* Remove the observer before adding the overlay.  Two equal
                  * pre-draws prove that the real window geometry and insets
-                 * have reached a stable landscape state. */
+                 * have reached a stable state. */
                 ViewTreeObserver obs=decor.getViewTreeObserver();
                 if(obs.isAlive())
                     obs.removeOnPreDrawListener(this);
                 waitingDecor=null;
                 waitingPreDraw=null;
-                waitingForLandscape=false;
+                waitingForWindow=false;
                 decor.post(() -> {
                     if(owner==act && on && !act.isHandlingConfigurationChange() &&
                        (currentView==null || !currentView.isAttachedToWindow()))
@@ -171,7 +162,7 @@ private static void waitForLandscapeWindow(MainActivity act) {
                 /* A static screen is not guaranteed to get another frame.
                  * Explicitly schedule the second pre-draw needed by the
                  * stability test.  If geometry changes on that frame,
-                 * stableLandscapeWindow() resets the candidate and another
+                 * stableMenuWindow() resets the candidate and another
                  * verification frame is scheduled. */
                 decor.postOnAnimation(decor::invalidate);
                 }
@@ -184,15 +175,9 @@ private static void waitForLandscapeWindow(MainActivity act) {
     }
 
 static void configurationChanged(MainActivity act, Configuration config) {
-    /* Menus.on also remains true while a child screen is on top. Only a menu
-     * explicitly waiting for its own reconstruction may take orientation
-     * ownership here. */
-    if(isWearable || owner!=act || !on || !waitingForLandscape)
-        return;
-    if(act.canForceMenuLandscape(config) &&
-       config.orientation!=Configuration.ORIENTATION_LANDSCAPE)
-        act.setMenuForcesLandscape(true);
-    waitForLandscapeWindow(act);
+    // Child screens also keep Menus.on set. Rebuild only a detached menu.
+    if(!isWearable && owner==act && on && waitingForWindow)
+        waitForWindow(act);
     }
 
 static public void show(MainActivity act) {
@@ -205,27 +190,22 @@ static public void show(MainActivity act) {
         }
 
     if(!isWearable) {
-        act.setMenuForcesLandscape(true);
         if(currentView!=null && currentView.isAttachedToWindow()) {
-            waitingForLandscape=false;
+            waitingForWindow=false;
             return;
             }
-        waitForLandscapeWindow(act);
+        waitForWindow(act);
         return;
         }
     showNow(act);
     }
 
 static private void showNow(MainActivity act) {
-    waitingForLandscape=false;
+    waitingForWindow=false;
     resetStableWindow();
     LayoutInflater flater= LayoutInflater.from(act);
     View view = flater.inflate(R.layout.menus, null, false);
     currentView=view;
-      view.setLayoutDirection(View.LAYOUT_DIRECTION_LTR);
- //       view.setTextDirection(View.TEXT_DIRECTION_LTR);
-
-
 	view.setAccessibilityDelegate(Layout.accessDeli);
         view.setBackgroundColor( Applic.backgroundcolor);
 
@@ -236,8 +216,8 @@ static private void showNow(MainActivity act) {
          * would therefore count the navigation bar a second time. */
         if(Build.VERSION.SDK_INT >= 30) {
             setOnApplyWindowInsetsListener(view,(v,windowInsets) -> {
-                Insets bars=windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
-                v.setPadding(bars.left,bars.top*3/4,bars.right,bars.bottom);
+                Insets bars=windowInsets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                v.setPadding(bars.left,bars.top,bars.right,bars.bottom);
                 return windowInsets;
                 });
             }
@@ -262,16 +242,10 @@ static private void showNow(MainActivity act) {
                  */
                 if(act.isHandlingConfigurationChange()) {
                     if(on)
-                        waitingForLandscape=true;
+                        waitingForWindow=true;
                     return;
                     }
 
-                /*
-                 * Ordinary detach means either Menus was closed or a child
-                 * screen was opened. The child screen should follow the normal
-                 * orientation policy until Menus.show() is called on return.
-                 */
-                act.setMenuForcesLandscape(false);
                 }
             });
         }
@@ -287,20 +261,20 @@ static private void showNow(MainActivity act) {
              * that Menus is logically open and recreate it after geometry has
              * settled instead of treating this as a real Back press.
              */
-            waitingForLandscape=true;
+            waitingForWindow=true;
             removeContentView(view);
             return;
             }
    		act.lightBars(!getInvertColors( ));
 			   {if(doLog) {Log.i(LOG_ID,"onback");};};
 			   on=false;
-            waitingForLandscape=false;
+            waitingForWindow=false;
             cancelWindowWait();
 			removeContentView(view);
 				act.requestRender();
 			});
 
-    var menusviewview=view.findViewById(R.id.menusview);menusviewview.setOnClickListener(v ->{}); 
+
         CheckBox systemuiview=view.findViewById(R.id.systemui);
 	systemuiview.setOnCheckedChangeListener( (buttonView,  isChecked)-> {
 				setsystemui(isChecked);
@@ -310,7 +284,7 @@ static private void showNow(MainActivity act) {
         var menusview=view.findViewById(R.id.menus);menusview.setOnClickListener(v ->{
 				act.poponback();
 			   on=false;
-               waitingForLandscape=false;
+               waitingForWindow=false;
                cancelWindowWait();
 
    		act.lightBars(!getInvertColors( ));
@@ -437,21 +411,24 @@ static private void showNow(MainActivity act) {
 		Natives.setshowcalibratedscans(isChecked);
 				act.requestRender();
 		}); 
-	calibratedscansview.setChecked(Natives.getshowcalibratedscans() );
+	calibratedscansview.setText(act.getString(R.string.menu_calibrated_source,act.getString(R.string.scansname)));
+    calibratedscansview.setChecked(Natives.getshowcalibratedscans() );
 
 
     CheckBox calibratedstreamview=view.findViewById(R.id.calibratedstream);calibratedstreamview.setOnCheckedChangeListener( (buttonView,  isChecked)->{
 		Natives.setshowcalibratedstream(isChecked);
 				act.requestRender();
 		}); 
-	calibratedstreamview.setChecked(Natives.getshowcalibratedstream() );
+	calibratedstreamview.setText(act.getString(R.string.menu_calibrated_source,act.getString(R.string.streamname)));
+    calibratedstreamview.setChecked(Natives.getshowcalibratedstream() );
 
      CheckBox calibratedhistoryview=view.findViewById(R.id.calibratedhistory);
      calibratedhistoryview.setOnCheckedChangeListener( (buttonView,  isChecked)->{
              Natives.setshowcalibratedhistories(isChecked); 
 			act.requestRender();
 	        }); 
-	calibratedhistoryview.setChecked(Natives.getshowcalibratedhistories()) ;
+	calibratedhistoryview.setText(act.getString(R.string.menu_calibrated_source,act.getString(R.string.historyname)));
+    calibratedhistoryview.setChecked(Natives.getshowcalibratedhistories()) ;
 
      CheckBox historyview=view.findViewById(R.id.history);
      historyview.setOnCheckedChangeListener( (buttonView,  isChecked)->{
@@ -541,8 +518,8 @@ static private void showNow(MainActivity act) {
              * its controls out of the system bars explicitly. */
             WindowInsetsCompat wi=ViewCompat.getRootWindowInsets(act.getWindow().getDecorView());
             if(wi!=null) {
-                Insets bars=wi.getInsets(WindowInsetsCompat.Type.systemBars());
-                view.setPadding(bars.left,bars.top*3/4,bars.right,bars.bottom);
+                Insets bars=wi.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+                view.setPadding(bars.left,bars.top,bars.right,bars.bottom);
                 }
             }
         else {
