@@ -8,8 +8,8 @@ if [[ ! -x "$sdk" ]]; then sdk=$(command -v sdkmanager); fi
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
 abi=arm64-v8a
-original=Juggluco-12.0.5-arm64.apk
-digest=c119e25ac7b57a2b0f1ef25119cd7162b3fb468a03da5f90d2e2a8784c9eea7d
+original=Juggluco-12.0.5.apk
+digest=6ce23e821c301b3d3880937d923da645f41e29a753284f5026fe4e88840cea48
 mkdir -p "$work/tests"
 javac -encoding UTF-8 -d "$work/tests" Common/src/{main/java/tk/glucodata/DisplayPolicy,test/java/tk/glucodata/DisplayPolicyTest}.java
 java -cp "$work/tests" tk.glucodata.DisplayPolicyTest
@@ -27,7 +27,7 @@ else
     done
 fi
 echo "$digest  $work/upstream.apk" | sha256sum --check
-"$tools/apksigner" verify "$work/upstream.apk"
+"$tools/apksigner" verify "$work/upstream.apk" > "$work/upstream-signature.txt"
 python3 - "$work/upstream.apk" "$abi" <<'PY'
 from pathlib import Path
 from zipfile import ZipFile
@@ -39,8 +39,10 @@ with ZipFile(sys.argv[1]) as apk:
     calibration=names & {'libcalibrate.so','libcalibrat2.so'}
     other={n for n in names if n.startswith('libnative-') or n in {
         'libCALCULATION.so','libdata-handle-lib.so','liblibre_receiver_skb.so','libg7clarity.so'}}
+    print('Available ARM64 libraries:', sorted(names))
     if not calibration or 'libCALCULATION.so' not in other or not any('algorithm-jni' in n for n in other):
-        sys.exit(f'Missing expected sensor libraries in {sorted(names)}')
+        print('Missing sensor dependencies. Verify compilation only.')
+        Path(sys.argv[1]).with_suffix('.incomplete').touch()
     for folder,files in [('main',calibration),('mobileSi',other)]:
         out=Path('Common/src')/folder/'jniLibs'/abi
         out.mkdir(exist_ok=True,parents=True)
@@ -58,6 +60,11 @@ keytool -genkeypair -keystore "$ORG_GRADLE_PROJECT_thekeyfile" -storetype PKCS12
     -storepass:env ORG_GRADLE_PROJECT_thepassword -alias portrait -keyalg RSA \
     -keysize 3072 -validity 3650 -dname 'CN=Juggluco Portrait Test' -noprompt
 printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+if [[ -f "$work/upstream.incomplete" ]]; then
+    ./gradlew --no-daemon --no-configuration-cache --max-workers=2 -Pabi="$abi" :Common:compileMobileLibre3SiDexNogoogleReleasedubJavaWithJavac
+    echo '::error::Missing required native libs, no APK produced'
+    exit 1
+fi
 ./gradlew --no-daemon --no-configuration-cache --max-workers=2 -Pabi="$abi" \
     :Common:assembleMobileLibre3SiDexNogoogleReleasedub
 mapfile -t apks < <(find Common/build/outputs/apk -type f -name '*.apk' -path '*/releasedub/*')
