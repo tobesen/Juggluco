@@ -36,14 +36,16 @@ abi=sys.argv[2]
 with ZipFile(sys.argv[1]) as apk:
     prefix=f'lib/{abi}/'
     names={f[len(prefix):] for f in apk.namelist() if f.startswith(prefix) and f.endswith('.so')}
-    calibration=names & {'libcalibrate.so','libcalibrat2.so'}
-    other={n for n in names if n.startswith('libnative-') or n in {
-        'libCALCULATION.so','libdata-handle-lib.so','liblibre_receiver_skb.so','libg7clarity.so'}}
+    # The published 12.0.5 package uses the independent Libre backend.
+    required={'libnative-algorithm-jni-v115G.so','libnative-algorithm-jni-v116A.so',
+        'libnative-algorithm-v1_1_5G.so','libnative-algorithm-v1_1_6A.so',
+        'libnative-encrypy-decrypt-v110.so','libnative-sensitivity-v110.so','libnative-struct2json.so'}
     print('Available ARM64 libraries:', sorted(names))
-    if not calibration or 'libCALCULATION.so' not in other or not any('algorithm-jni' in n for n in other):
-        print('Missing sensor dependencies. Verify compilation only.')
-        Path(sys.argv[1]).with_suffix('.incomplete').touch()
-    for folder,files in [('main',calibration),('mobileSi',other)]:
+    if names != required | {'libg.so'}:
+        sys.exit('Unexpected library set in 12.0.5')
+    if 'libCALCULATION.so' not in names:
+        print('::warning::No standalone CareSens Air provider in upstream 12.0.5. Do not use for CareSens Air.')
+    for folder,files in [('mobileSi',required)]:
         out=Path('Common/src')/folder/'jniLibs'/abi
         out.mkdir(exist_ok=True,parents=True)
         for name in sorted(files):
@@ -60,23 +62,19 @@ keytool -genkeypair -keystore "$ORG_GRADLE_PROJECT_thekeyfile" -storetype PKCS12
     -storepass:env ORG_GRADLE_PROJECT_thepassword -alias portrait -keyalg RSA \
     -keysize 3072 -validity 3650 -dname 'CN=Juggluco Portrait Test' -noprompt
 printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
-if [[ -f "$work/upstream.incomplete" ]]; then
-    ./gradlew --no-daemon --no-configuration-cache --max-workers=2 -Pabi="$abi" :Common:compileMobileLibre3SiDexNogoogleReleasedubJavaWithJavac
-    echo '::error::Missing required native libs, no APK produced'
-    exit 1
-fi
-./gradlew --no-daemon --no-configuration-cache --max-workers=2 -Pabi="$abi" \
+./gradlew --no-daemon --no-configuration-cache --max-workers=2 -PlibreIndependent=true -Pabi="$abi" \
     :Common:assembleMobileLibre3SiDexNogoogleReleasedub
 mapfile -t apks < <(find Common/build/outputs/apk -type f -name '*.apk' -path '*/releasedub/*')
 [[ ${#apks[@]} == 1 ]]
 apk="${apks[0]}"
-"$tools/apksigner" verify --verbose --print-certs "$apk"
+"$tools/apksigner" verify --verbose --print-certs "$apk" > "$work/signature.txt"
+head -n 12 "$work/signature.txt"
 "$tools/aapt" dump badging "$apk" > "$work/manifest"
 grep -F "package: name='tk.glucodata.dub'" "$work/manifest"
 unzip -tq "$apk"
 unzip -Z1 "$apk" > "$work/files"
 grep -Fx "lib/$abi/libg.so" "$work/files"
-for lib in Common/src/{main,mobileSi}/jniLibs/"$abi"/*.so; do
+for lib in Common/src/mobileSi/jniLibs/"$abi"/*.so; do
     grep -Fx "lib/$abi/$(basename "$lib")" "$work/files"
 done
 mkdir -p dist
